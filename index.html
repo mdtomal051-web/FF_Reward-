@@ -269,7 +269,6 @@
             if (configSnap.exists()) {
                 const data = configSnap.data();
                 
-                // 1. Diamonds List
                 const diamondList = document.getElementById('diamond-list');
                 if (data.diamondPrices && data.diamondPrices.length > 0) {
                     diamondList.innerHTML = data.diamondPrices.map(item => `
@@ -283,23 +282,13 @@
                     `).join('');
                 }
 
-                // 2. Memberships (Including Weekly Lite)
                 const membershipSection = document.getElementById('membership-section');
                 const membershipList = document.getElementById('membership-list');
                 let membershipHTML = '';
 
-                // Weekly Lite
-                if (data.weeklyLitePrice > 0) {
-                    membershipHTML += createMemberCard('Weekly Lite', data.weeklyLitePrice, '7 Days');
-                }
-                // Weekly Standard
-                if (data.weeklyMembershipPrice > 0) {
-                    membershipHTML += createMemberCard('Weekly Membership', data.weeklyMembershipPrice, '7 Days');
-                }
-                // Monthly
-                if (data.monthlyMembershipPrice > 0) {
-                    membershipHTML += createMemberCard('Monthly Membership', data.monthlyMembershipPrice, '30 Days');
-                }
+                if (data.weeklyLitePrice > 0) membershipHTML += createMemberCard('Weekly Lite', data.weeklyLitePrice, '7 Days');
+                if (data.weeklyMembershipPrice > 0) membershipHTML += createMemberCard('Weekly Membership', data.weeklyMembershipPrice, '7 Days');
+                if (data.monthlyMembershipPrice > 0) membershipHTML += createMemberCard('Monthly Membership', data.monthlyMembershipPrice, '30 Days');
 
                 if (membershipHTML !== '') {
                     membershipList.innerHTML = membershipHTML;
@@ -346,6 +335,84 @@
             }
         }
 
+        document.getElementById('save-uid-btn').addEventListener('click', async () => {
+            const uidInput = document.getElementById('player-uid-input').value.trim();
+            if (!uidInput) return showAlert("Please enter a valid UID!");
+
+            loader.style.display = 'flex';
+            try {
+                const userRef = doc(db, "users", currentUser.uid);
+                await updateDoc(userRef, { playerUid: uidInput });
+                userData.playerUid = uidInput;
+                showAlert("UID Saved Successfully!");
+            } catch (error) {
+                showAlert("Failed to save UID.");
+            } finally {
+                loader.style.display = 'none';
+            }
+        });
+
+        // --- REFERRAL SYSTEM FUNCTIONS ---
+        window.copyReferralCode = function() {
+            const code = document.getElementById('referral-code').textContent;
+            const helper = document.getElementById('copy-helper');
+            helper.value = code;
+            helper.select();
+            document.execCommand('copy');
+            showAlert("Referral Code Copied: " + code);
+        }
+
+        window.shareOnTelegram = function() {
+            const code = document.getElementById('referral-code').textContent;
+            const text = `Join FF_Reward and earn money and Top up diamond free daily! telegram bot : https://t.me/etproearnbot ! Use my referral code: ${code}`;
+            const url = `https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+        }
+
+        document.getElementById('apply-referral-btn').addEventListener('click', async () => {
+            const inputCode = document.getElementById('enter-referral-code').value.trim().toUpperCase();
+            
+            if (!inputCode) return showAlert("Please enter a code!");
+            if (inputCode === userData.referralCode) return showAlert("You cannot use your own code!");
+            if (userData.referredBy) return showAlert("You have already used a referral code!");
+
+            loader.style.display = 'flex';
+            try {
+                const q = query(collection(db, "users"), where("referralCode", "==", inputCode));
+                const querySnapshot = await getDocs(q);
+
+                if (querySnapshot.empty) {
+                    showAlert("Invalid Referral Code!");
+                } else {
+                    const referrerDoc = querySnapshot.docs[0];
+                    const referrerData = referrerDoc.data();
+                    const referrerRef = doc(db, "users", referrerDoc.id);
+                    const currentUserRef = doc(db, "users", currentUser.uid);
+
+                    await runTransaction(db, async (transaction) => {
+                        // Bonus for user who applies code ($0.50)
+                        transaction.update(currentUserRef, { 
+                            balance: userData.balance + 0.50, 
+                            referredBy: inputCode 
+                        });
+                        // Bonus for the owner of the code ($1.00)
+                        transaction.update(referrerRef, { 
+                            balance: referrerData.balance + 1.00 
+                        });
+                    });
+
+                    userData.balance += 0.50;
+                    userData.referredBy = inputCode;
+                    updateUI();
+                    showAlert("Referral Applied! You got $0.50 bonus.");
+                }
+            } catch (error) {
+                showAlert("Error applying code.");
+            } finally {
+                loader.style.display = 'none';
+            }
+        });
+
         function updateUI() {
             document.getElementById('coin-balance').textContent = userData.balance.toFixed(2);
             document.getElementById('wallet-coin-balance').textContent = userData.balance.toFixed(2);
@@ -353,8 +420,13 @@
             document.getElementById('profile-id').textContent = "UID: " + currentUser.uid;
             document.getElementById('min-withdrawal-info').textContent = "$" + (appConfig.minWithdrawal || 10).toFixed(2);
             if(userData.playerUid) document.getElementById('player-uid-input').value = userData.playerUid;
+            
             const methSelect = document.getElementById('withdraw-method');
-            if(methSelect) methSelect.innerHTML = (appConfig.paymentMethods || ["bKash", "Nagad"]).map(m => `<option value="${m}">${m}</option>`).join('');
+            if(methSelect) {
+                const currentMeth = methSelect.value;
+                methSelect.innerHTML = (appConfig.paymentMethods || ["bKash", "Nagad"]).map(m => `<option value="${m}">${m}</option>`).join('');
+                if(currentMeth) methSelect.value = currentMeth;
+            }
             updateDynamicPaymentFields();
             updateAdsLeftCount();
         }
@@ -387,12 +459,15 @@
         }
 
         function updateDynamicPaymentFields() {
-            const meth = document.getElementById('withdraw-method').value;
+            const methSelect = document.getElementById('withdraw-method');
+            if(!methSelect) return;
+            const meth = methSelect.value;
             document.getElementById('payment-details-container').innerHTML = `<input id="pay-input" type="text" placeholder="Enter ${meth} Number" class="w-full p-3 rounded-lg input-field">`;
         }
+        
         document.getElementById('withdraw-method').onchange = updateDynamicPaymentFields;
         window.showAlert = (m) => { document.getElementById('alert-message').textContent = m; document.getElementById('custom-alert').classList.remove('hidden'); }
         window.closeAlert = () => document.getElementById('custom-alert').classList.add('hidden');
     </script>
 </body>
-</html>
+    </html>
