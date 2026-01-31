@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FF_Reward</title>
+    
+    <script src='//libtl.com/sdk.js' data-zone='10545069' data-sdk='show_10545069'></script>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0d0d0d; color: #ffffff; }
+        .card-bg { background-color: #1a1a1a; border: 1px solid #282828; }
+        .border-accent { border-color: #00bfff; }
+        .text-accent { color: #00bfff; }
+        
+        .btn { transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); transform: scale(1); }
+        .btn:active { transform: scale(0.97); }
+        .btn-accent { 
+            background: linear-gradient(135deg, #00bfff, #0080ff);
+            color: #ffffff; font-weight: 700;
+            box-shadow: 0 4px 15px rgba(0, 191, 255, 0.3);
+        }
+        .btn-accent:hover { opacity: 0.9; }
+        .input-field { background-color: #262626; border: 1px solid #444; color: #fff; }
+        
+        .main-page { display: none; }
+        .main-page.active { display: flex; animation: fadeIn 0.5s ease-in-out; }
+        .sub-page { display: none; }
+        .sub-page.active { display: block; animation: fadeIn 0.3s ease-in-out; }
+        .nav-link.active { color: #00bfff; font-weight: 600; }
+        
+        .task-card { background-color: #262626; transition: transform 0.1s; }
+        .task-card:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0, 191, 255, 0.1); }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body class="max-w-md mx-auto">
+
+    <div id="loader" class="fixed inset-0 bg-[#0d0d0d] flex flex-col items-center justify-center z-50">
+        <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-accent mb-4"></div>
+        <p class="text-accent font-bold">Joining Securely...</p>
+    </div>
+
+    <div id="app-container" class="min-h-screen flex-col main-page">
+        <header class="flex items-center justify-between p-4 sticky top-0 bg-opacity-90 backdrop-blur-md z-10 bg-[#0d0d0d]">
+            <h1 class="text-2xl font-bold text-accent">FF_Reward</h1>
+            <div class="flex items-center space-x-4">
+                <div id="notification-bell" class="relative cursor-pointer">
+                    <i data-lucide="bell" class="w-6 h-6 text-gray-300"></i>
+                    <div id="notification-dot" class="hidden absolute top-0 right-0 h-2.5 w-2.5 bg-red-500 rounded-full border-2 border-dark-bg"></div>
+                </div>
+                <i data-lucide="user" class="w-6 h-6 text-gray-300 cursor-pointer" onclick="navigateTo('profile-page')"></i>
+            </div>
+        </header>
+
+        <main class="flex-grow pb-24">
+            <div id="reward-page" class="p-4 sub-page">
+                <h2 class="text-2xl font-bold text-center border-b border-gray-700 pb-3">Rewards</h2>
+                
+                <div id="membership-section" class="card-bg p-5 rounded-xl mt-6 space-y-4 border border-yellow-500/30 hidden">
+                    <h3 class="text-lg font-bold text-yellow-500 text-center flex items-center justify-center gap-2">
+                        <i data-lucide="crown" class="w-5 h-5"></i> Special Memberships
+                    </h3>
+                    <div id="membership-list" class="space-y-3"></div>
+                </div>
+
+                <div class="card-bg p-5 rounded-xl mt-6 space-y-4">
+                    <h3 class="text-lg font-bold text-accent text-center">Free Fire Diamond Top Up</h3>
+                    <div id="diamond-list" class="space-y-3">
+                        <p class="text-center text-gray-500 text-sm">Loading packs...</p>
+                    </div>
+                    <p class="text-[11px] text-gray-500 text-center mt-4">⚠️ Diamonds will be delivered manually to your saved UID within 24 hours.</p>
+                </div>
+            </div>
+
+            <div id="home-page" class="p-4 space-y-8 sub-page">
+                <div class="card-bg p-6 rounded-xl shadow-lg border-accent border">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-400 text-sm font-medium mb-1">Your Total Balance</p>
+                            <p class="text-4xl font-extrabold"><span class="text-accent">$</span><span id="coin-balance">0.00</span></p>
+                        </div>
+                        <button onclick="navigateTo('wallet-page')" class="bg-gray-700 text-white font-semibold px-4 py-2 rounded-lg btn hover:bg-gray-600 text-sm">
+                            <i data-lucide="chevrons-right" class="w-4 h-4 inline mr-1"></i> Withdraw
+                        </button>
+                    </div>
+                </div>
+                
+                <section>
+                    <div class="flex justify-between items-end mb-4">
+                        <h2 class="text-xl font-bold">Daily Tasks <span class="text-accent">| Earn Now!</span></h2>
+                        <p class="text-sm text-gray-400 font-medium">Ads Left: <span id="ads-left-count" class="font-bold text-accent">...</span></p>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div class="task-card p-4 rounded-xl flex items-center justify-between shadow-md">
+                            <div class="flex items-center space-x-3">
+                                <i data-lucide="monitor" class="w-7 h-7 text-accent"></i>
+                                <div>
+                                    <h3 class="font-bold">Watch Short Ad</h3>
+                                    <p class="text-xs text-gray-400 font-medium">Get $0.02 Instantly</p>
+                                </div>
+                            </div>
+                            <button class="btn-accent px-5 py-2 rounded-lg text-sm" onclick="claimReward('interstitial')">Claim</button>
+                        </div>
+
+                        <div class="task-card p-4 rounded-xl flex items-center justify-between shadow-md">
+                            <div class="flex items-center space-x-3">
+                                <i data-lucide="mouse-pointer-2" class="w-7 h-7 text-green-400"></i>
+                                <div>
+                                    <h3 class="font-bold">Click for Reward</h3>
+                                    <p class="text-xs text-gray-400 font-medium">Get $0.02 Instantly</p>
+                                </div>
+                            </div>
+                            <button class="bg-green-500 text-black font-bold px-5 py-2 rounded-lg text-sm btn hover:bg-green-600" onclick="claimReward('popup')">Claim</button>
+                        </div>
+
+                        <div class="task-card p-4 rounded-xl flex items-center justify-between shadow-md border border-yellow-500/50">
+                            <div class="flex items-center space-x-3">
+                                <i data-lucide="gamepad-2" class="w-7 h-7 text-yellow-400"></i>
+                                <div>
+                                    <h3 class="font-bold text-yellow-400">Play Mini App</h3>
+                                    <p class="text-xs text-gray-400 font-medium">Get $0.02 after play</p>
+                                </div>
+                            </div>
+                            <button class="bg-yellow-500 text-black font-bold px-5 py-2 rounded-lg text-sm btn hover:bg-yellow-600" onclick="claimReward('miniApp')">Play</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div id="wallet-page" class="p-4 space-y-6 sub-page">
+                <h2 class="text-2xl font-bold text-center border-b border-gray-700 pb-3">My Wallet</h2>
+                <div class="card-bg p-5 rounded-xl shadow-lg">
+                    <h3 class="font-semibold mb-3 text-xl text-accent">Withdraw Earnings</h3>
+                    <p class="text-sm text-gray-400 mb-1">Balance: <span class="font-bold text-accent">$<span id="wallet-coin-balance">0.00</span></span></p>
+                    <p class="text-sm text-gray-400 mb-4">Minimum: <span id="min-withdrawal-info" class="font-bold">...</span></p>
+                    <input id="withdraw-amount" type="number" step="0.01" placeholder="Enter amount in $" class="w-full p-3 rounded-lg input-field mb-3">
+                    <select id="withdraw-method" class="w-full p-3 rounded-lg input-field mb-3"></select>
+                    <div id="payment-details-container" class="mb-4"></div>
+                    <button id="withdraw-btn" class="w-full p-3 rounded-xl btn-accent">Request Withdrawal</button>
+                </div>
+                <div id="withdrawal-history-list" class="space-y-3 mt-4"></div>
+            </div>
+
+            <div id="refer-page" class="p-4 space-y-6 sub-page">
+                 <h2 class="text-2xl font-bold text-center border-b border-gray-700 pb-3">Refer & Earn</h2>
+                 <div class="card-bg p-6 rounded-xl text-center shadow-lg">
+                     <p class="text-gray-400 mb-2 font-medium">Your Referral Link</p>
+                     <div class="bg-gray-800 p-4 rounded-xl flex items-center justify-between mb-4 border border-accent/50 cursor-pointer" onclick="copyReferralCode()">
+                         <span id="referral-code" class="text-xl font-extrabold text-accent tracking-widest">...</span>
+                         <i data-lucide="copy" class="w-6 h-6 text-gray-300"></i>
+                     </div>
+                     <button onclick="shareOnTelegram()" class="w-full p-4 rounded-xl btn-accent flex items-center justify-center gap-2">
+                         <i data-lucide="send"></i> Share Your Link
+                     </button>
+                     <p class="text-xs text-gray-500 mt-3">Earn $1.00 for every friend you invite!</p>
+                 </div>
+                 <div class="card-bg p-5 rounded-xl mt-4">
+                    <h3 class="font-semibold mb-3 text-center">Enter Friend's Code</h3>
+                    <input id="enter-referral-code" type="text" placeholder="CODE HERE" class="w-full p-3 rounded-lg input-field mb-3 text-center uppercase">
+                    <button id="apply-referral-btn" class="w-full p-3 rounded-xl border border-accent text-accent hover:bg-accent hover:text-black transition">Apply Code</button>
+                 </div>
+            </div>
+
+            <div id="profile-page" class="p-4 sub-page">
+                <h2 class="text-2xl font-bold text-center border-b border-gray-700 pb-3">Profile</h2>
+                <div class="card-bg p-6 rounded-xl flex flex-col items-center shadow-lg mt-6">
+                    <div class="w-20 h-20 bg-accent/20 rounded-full flex items-center justify-center mb-4">
+                        <i data-lucide="user" class="w-10 h-10 text-accent"></i>
+                    </div>
+                    <p id="profile-id" class="text-xs text-gray-500 break-all mb-4"></p>
+                    <div class="w-full space-y-3 border-t border-gray-800 pt-4">
+                        <label class="text-xs text-gray-400 font-medium">Player ID / Game UID</label>
+                        <input id="player-uid-input" type="text" placeholder="Enter Game UID" class="w-full p-3 rounded-lg input-field text-center">
+                        <button id="save-uid-btn" class="w-full p-2 rounded-lg border border-accent text-accent text-sm font-bold hover:bg-accent hover:text-black transition">Save UID</button>
+                    </div>
+                    <p class="mt-6 text-green-400 font-bold flex items-center gap-1 text-sm"><i data-lucide="check-circle" class="w-4 h-4"></i> Secure Connection</p>
+                </div>
+            </div>
+
+            <div id="notifications-page" class="p-4 sub-page">
+                <h2 class="text-2xl font-bold text-center border-b border-gray-700 pb-3">Notifications</h2>
+                <div id="notifications-list" class="space-y-3 mt-4"></div>
+            </div>
+        </main>
+
+        <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto grid grid-cols-5 py-3 bg-[#1a1a1a] border-t border-gray-800">
+            <button onclick="navigateTo('reward-page')" class="nav-link flex flex-col items-center text-gray-500" data-page="reward-page"><i data-lucide="gift"></i><span class="text-[10px] mt-1">Reward</span></button>
+            <button onclick="navigateTo('home-page')" class="nav-link flex flex-col items-center text-gray-500" data-page="home-page"><i data-lucide="home"></i><span class="text-[10px] mt-1">Earn Money</span></button>
+            <button onclick="navigateTo('wallet-page')" class="nav-link flex flex-col items-center text-gray-500" data-page="wallet-page"><i data-lucide="wallet"></i><span class="text-[10px] mt-1">Wallet</span></button>
+            <button onclick="navigateTo('refer-page')" class="nav-link flex flex-col items-center text-gray-500" data-page="refer-page"><i data-lucide="users"></i><span class="text-[10px] mt-1">Refer</span></button>
+            <button onclick="navigateTo('profile-page')" class="nav-link flex flex-col items-center text-gray-500" data-page="profile-page"><i data-lucide="user"></i><span class="text-[10px] mt-1">Profile</span></button>
+        </nav>
+    </div>
+    
+    <div id="custom-alert" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[100] p-6">
+        <div class="bg-[#1a1a1a] p-6 rounded-2xl w-full max-sm border border-accent/50 text-center">
+            <p id="alert-message" class="mb-4 font-medium"></p>
+            <button id="alert-ok-btn" onclick="closeAlert()" class="btn-accent px-6 py-2 rounded-lg w-full">OK</button>
+        </div>
+    </div>
+
+    <input type="text" id="copy-helper" style="position: absolute; left: -9999px;">
+
+    <script type="module">
+        const firebaseConfig = {
+            apiKey: "AIzaSyD05uCv6kAEL8t9sIs1-6L4nguJEepCCjI",
+            authDomain: "videoapp-b513d.firebaseapp.com",
+            databaseURL: "https://videoapp-b513d-default-rtdb.firebaseio.com",
+            projectId: "videoapp-b513d",
+            storageBucket: "videoapp-b513d.firebasestorage.app",
+            messagingSenderId: "437853663782",
+            appId: "1:437853663782:web:8c8c2db8942a4fd088ece7",
+            measurementId: "G-P98TQRE9GS"
+        };
+        
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, addDoc, serverTimestamp, query, where, getDocs, orderBy, limit, runTransaction } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUser = null, userData = null, appConfig = {};
+        const loader = document.getElementById('loader');
+
+        window.onload = () => {
+            lucide.createIcons();
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    currentUser = user;
+                    await handleAppInit();
+                } else {
+                    signInAnonymously(auth);
+                }
+            });
+        };
+
+        async function handleAppInit() {
+            const userRef = doc(db, "users", currentUser.uid);
+            const userSnap = await getDoc(userRef);
+            
+            if (!userSnap.exists()) {
+                const refCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+                userData = { uid: currentUser.uid, balance: 1.00, referralCode: refCode, referredBy: null, createdAt: serverTimestamp(), dailyAdCount: 0, lastAdWatchDate: new Date().toISOString().split('T')[0], isBlocked: false, playerUid: "" };
+                await setDoc(userRef, userData);
+            } else {
+                userData = userSnap.data();
+            }
+
+            const configSnap = await getDoc(doc(db, "config", "main"));
+            appConfig = configSnap.exists() ? configSnap.data() : { minWithdrawal: 10, paymentMethods: ["bKash", "Nagad"], dailyAdLimit: 10 };
+
+            updateUI();
+            await loadDynamicRewards();
+            loader.style.display = 'none';
+            document.getElementById('app-container').classList.add('active');
+            navigateTo('reward-page');
+        }
+
+        async function loadDynamicRewards() {
+            const configSnap = await getDoc(doc(db, "config", "main"));
+            if (configSnap.exists()) {
+                const data = configSnap.data();
+                
+                // 1. Diamonds List
+                const diamondList = document.getElementById('diamond-list');
+                if (data.diamondPrices && data.diamondPrices.length > 0) {
+                    diamondList.innerHTML = data.diamondPrices.map(item => `
+                        <div class="task-card p-4 rounded-xl flex items-center justify-between">
+                            <div>
+                                <p class="font-bold">💎 ${item.diamond} Diamonds</p>
+                                <p class="text-xs text-gray-400">Cost: $${item.price.toFixed(2)}</p>
+                            </div>
+                            <button class="btn-accent px-4 py-2 rounded-lg text-sm" onclick="redeemDiamond(${item.diamond}, ${item.price})">Redeem</button>
+                        </div>
+                    `).join('');
+                }
+
+                // 2. Memberships (Including Weekly Lite)
+                const membershipSection = document.getElementById('membership-section');
+                const membershipList = document.getElementById('membership-list');
+                let membershipHTML = '';
+
+                // Weekly Lite
+                if (data.weeklyLitePrice > 0) {
+                    membershipHTML += createMemberCard('Weekly Lite', data.weeklyLitePrice, '7 Days');
+                }
+                // Weekly Standard
+                if (data.weeklyMembershipPrice > 0) {
+                    membershipHTML += createMemberCard('Weekly Membership', data.weeklyMembershipPrice, '7 Days');
+                }
+                // Monthly
+                if (data.monthlyMembershipPrice > 0) {
+                    membershipHTML += createMemberCard('Monthly Membership', data.monthlyMembershipPrice, '30 Days');
+                }
+
+                if (membershipHTML !== '') {
+                    membershipList.innerHTML = membershipHTML;
+                    membershipSection.classList.remove('hidden');
+                }
+            }
+            lucide.createIcons();
+        }
+
+        function createMemberCard(title, price, duration) {
+            return `
+                <div class="task-card p-4 rounded-xl flex items-center justify-between border border-yellow-500/20">
+                    <div>
+                        <p class="font-bold text-yellow-400">${title}</p>
+                        <p class="text-[10px] text-gray-400">Validity: ${duration}</p>
+                        <p class="text-xs text-gray-300">Cost: $${price.toFixed(2)}</p>
+                    </div>
+                    <button class="bg-yellow-500 text-black font-bold px-4 py-2 rounded-lg text-sm" onclick="redeemDiamond('${title}', ${price})">Buy</button>
+                </div>`;
+        }
+
+        window.redeemDiamond = async function(itemName, cost) {
+            if (userData.balance < cost) return showAlert("Insufficient Balance! Need $" + cost.toFixed(2));
+            if (!userData.playerUid) {
+                showAlert("Please save your Game UID in Profile first!");
+                return navigateTo('profile-page');
+            }
+
+            if(confirm(`Process purchase for ${itemName} at $${cost}?`)) {
+                loader.style.display = 'flex';
+                try {
+                    await addDoc(collection(db, "withdrawals"), { 
+                        userId: currentUser.uid, amount: cost, method: "Store Purchase", 
+                        detail: "UID: " + userData.playerUid + " (" + itemName + ")", 
+                        status: "pending", requestedAt: serverTimestamp() 
+                    });
+                    const newBalance = userData.balance - cost;
+                    await updateDoc(doc(db, "users", currentUser.uid), { balance: newBalance });
+                    userData.balance = newBalance;
+                    updateUI();
+                    showAlert("Request Submitted!");
+                } catch(e) { showAlert("Request Failed"); }
+                finally { loader.style.display = 'none'; }
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('coin-balance').textContent = userData.balance.toFixed(2);
+            document.getElementById('wallet-coin-balance').textContent = userData.balance.toFixed(2);
+            document.getElementById('referral-code').textContent = userData.referralCode;
+            document.getElementById('profile-id').textContent = "UID: " + currentUser.uid;
+            document.getElementById('min-withdrawal-info').textContent = "$" + (appConfig.minWithdrawal || 10).toFixed(2);
+            if(userData.playerUid) document.getElementById('player-uid-input').value = userData.playerUid;
+            const methSelect = document.getElementById('withdraw-method');
+            if(methSelect) methSelect.innerHTML = (appConfig.paymentMethods || ["bKash", "Nagad"]).map(m => `<option value="${m}">${m}</option>`).join('');
+            updateDynamicPaymentFields();
+            updateAdsLeftCount();
+        }
+
+        window.claimReward = async function(type) {
+            const today = new Date().toISOString().split('T')[0];
+            if (userData.dailyAdCount >= (appConfig.dailyAdLimit || 10) && userData.lastAdWatchDate === today) return showAlert("Daily Limit!");
+            loader.style.display = 'flex';
+            try {
+                await window.show_10545069(type === 'popup' ? 'pop' : '');
+                const userRef = doc(db, "users", currentUser.uid);
+                const newDaily = (userData.lastAdWatchDate === today) ? (userData.dailyAdCount + 1) : 1;
+                await updateDoc(userRef, { balance: userData.balance + 0.02, dailyAdCount: newDaily, lastAdWatchDate: today });
+                userData.balance += 0.02; userData.dailyAdCount = newDaily; userData.lastAdWatchDate = today;
+                updateUI(); showAlert("$0.02 Reward!");
+            } catch (e) { showAlert("Ad Failed"); }
+            finally { loader.style.display = 'none'; }
+        }
+
+        window.navigateTo = function(id) {
+            document.querySelectorAll('.sub-page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.toggle('active', l.dataset.page === id));
+        }
+
+        function updateAdsLeftCount() {
+            const today = new Date().toISOString().split('T')[0];
+            const current = (userData.lastAdWatchDate === today) ? (userData.dailyAdCount || 0) : 0;
+            document.getElementById('ads-left-count').textContent = Math.max(0, (appConfig.dailyAdLimit || 10) - current);
+        }
+
+        function updateDynamicPaymentFields() {
+            const meth = document.getElementById('withdraw-method').value;
+            document.getElementById('payment-details-container').innerHTML = `<input id="pay-input" type="text" placeholder="Enter ${meth} Number" class="w-full p-3 rounded-lg input-field">`;
+        }
+        document.getElementById('withdraw-method').onchange = updateDynamicPaymentFields;
+        window.showAlert = (m) => { document.getElementById('alert-message').textContent = m; document.getElementById('custom-alert').classList.remove('hidden'); }
+        window.closeAlert = () => document.getElementById('custom-alert').classList.add('hidden');
+    </script>
+</body>
+</html>
